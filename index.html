@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173b2b">
+  <meta name="description" content="یک بازی دونده‌ی فارسی: از آقای کشاورز فرار کن، از موانع بپر و صفحه‌های مرشد را جمع کن!">
+  <title>عملیات فرار از آقای کشاورز</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏃%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Vazirmatn, Tahoma, sans-serif;
+      --green: #173b2b;
+      --green-light: #285c41;
+      --wood: #9a6a3a;
+      --paper: #fffdf2;
+      --ink: #19241e;
+      --yellow: #ffd43b;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { background: var(--green); color: white; -webkit-tap-highlight-color: transparent; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    #game { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    .screen {
+      position: fixed; inset: 0; z-index: 2; display: grid; place-items: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      overflow-y: auto; background: #07120dcc;
+    }
+    .hidden { display: none !important; }
+    .panel { width: min(720px, 100%); margin: auto; }
+    .sign {
+      position: relative; overflow: hidden; padding: clamp(18px, 4vw, 32px);
+      border: 9px solid var(--wood); border-radius: 16px; text-align: center;
+      background: radial-gradient(ellipse at 30% 15%, #367151, #1d4433 72%);
+      box-shadow: 0 15px 44px #0009, inset 0 0 28px #0005;
+    }
+    h1, h2, h3, .display { font-family: Lalezar, Vazirmatn, Tahoma, sans-serif; font-weight: 400; }
+    h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.5rem); line-height: 1.25; text-shadow: 2px 3px #0005; }
+    h2 { margin: 8px 0 0; color: #ffe066; font-size: clamp(1rem, 3vw, 1.25rem); }
+    .scene { display: block; width: min(100%, 510px); height: auto; margin: 6px auto -12px; }
+    .paper {
+      color: var(--ink); background: repeating-linear-gradient(#fffdf2 0 27px, #d9e6ef 28px);
+      border-right: 5px solid #e5484d; border-radius: 10px; padding: 16px 20px;
+      box-shadow: 0 8px 22px #0006; line-height: 1.9;
+    }
+    .paper h3 { margin: 0 0 8px; color: #b3242b; font-size: 1.45rem; }
+    .paper p { margin: 4px 0 12px; }
+    .name-row { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 14px 0 6px; }
+    .name-row input {
+      width: min(230px, 55vw); padding: 7px 10px; color: #17231b; background: white;
+      border: 2px solid #273b30; border-radius: 8px;
+    }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 16px 0 6px; }
+    .btn {
+      border: 3px solid #1b1b1b; border-radius: 12px; padding: 7px 16px;
+      color: #1b1b1b; background: white; box-shadow: 0 4px #1b1b1b;
+      font-family: Lalezar, Vazirmatn, sans-serif; font-size: 1.1rem;
+      transition: transform .08s, filter .12s;
+    }
+    .btn:hover { filter: brightness(1.07); }
+    .btn:active { transform: translateY(3px); box-shadow: 0 1px #1b1b1b; }
+    .btn.big { padding: 9px 25px; font-size: clamp(1.3rem, 5vw, 1.8rem); }
+    .btn.red { color: white; background: #e5484d; }
+    .btn.yellow { background: var(--yellow); }
+    .btn.green { background: #8ce99a; }
+    .btn.blue { background: #74c0fc; }
+    .best { text-align: center; margin-top: 10px; text-shadow: 0 1px 4px #000; }
+    .help { margin-top: 14px; }
+    .help ul { margin: 8px 0 0; padding-right: 22px; }
+    #hud { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+    .topbar {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      padding: max(10px, env(safe-area-inset-top)) 10px 0;
+    }
+    .chip, .meter {
+      color: white; background: #173b2bed; border: 3px solid var(--wood);
+      border-radius: 12px; padding: 3px 11px; font-weight: 800; white-space: nowrap;
+      text-shadow: 0 1px 2px #0006;
+    }
+    .meter { width: min(38vw, 330px); text-align: center; font-size: .78rem; }
+    .meter-track { height: 11px; margin-top: 3px; overflow: hidden; border-radius: 8px; background: #0007; }
+    #fill { width: 70%; height: 100%; border-radius: inherit; background: #69db7c; transition: width .15s; }
+    #pause-btn { pointer-events: auto; padding: 1px 10px; font-size: 1.2rem; }
+    .touch {
+      position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2;
+      width: 76px; height: 76px; border-radius: 50%; opacity: .9;
+      pointer-events: auto; touch-action: none; line-height: 1.15;
+    }
+    #slide-btn { left: 14px; }
+    #jump-btn { right: 14px; }
+    #pause-screen .paper, #report-screen .paper { width: min(480px, 100%); }
+    .report-table { width: 100%; border-collapse: collapse; margin-top: 12px; background: white; }
+    .report-table td { padding: 3px 9px; border: 2px solid #273b30; }
+    .report-table td:first-child { width: 44%; background: #e7f0ff; font-weight: 800; }
+    #share-message { min-height: 1.5em; text-align: center; font-size: .9rem; }
+    @media (max-width: 560px) {
+      .topbar { gap: 4px; padding-inline: 6px; }
+      .chip { padding: 2px 7px; font-size: .85rem; }
+      .meter { width: 35vw; padding-inline: 5px; font-size: .67rem; }
+      .touch { width: 68px; height: 68px; }
+      .paper { padding: 12px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" aria-label="بازی فرار از آقای کشاورز"></canvas>
+
+  <div id="hud" class="hidden" aria-live="polite">
+    <div class="topbar">
+      <div>
+        <div class="chip">🏃 <span id="meters">۰</span> متر</div>
+        <div class="chip" style="margin-top:5px">📄 مرشد: <span id="pages">۰</span></div>
+      </div>
+      <div class="meter">
+        <span id="distance-label">فاصله از آقای کشاورز</span>
+        <div class="meter-track"><div id="fill"></div></div>
+      </div>
+      <button id="pause-btn" class="btn" aria-label="توقف">⏸</button>
+    </div>
+    <button id="slide-btn" class="btn blue touch" aria-label="سُر خوردن">⬇️<br>سُر</button>
+    <button id="jump-btn" class="btn yellow touch" aria-label="پرش">⬆️<br>بپر</button>
+  </div>
+
+  <main id="menu" class="screen">
+    <div class="panel">
+      <header class="sign">
+        <h1>عملیات فرار از آقای کشاورز</h1>
+        <h2>یک بازی از علی حاجیان | کلاس هشتم ۱</h2>
+        <canvas id="scene" class="scene" width="1020" height="290" aria-hidden="true"></canvas>
+      </header>
+      <section class="paper" style="margin-top:14px">
+        <h3>🎒 دانش‌آموز فراری</h3>
+        <p>از راهروی مدرسه فرار کن، از میز و کیف بپر، زیر گچ و گونیا سُر بخور و صفحه‌های مرشد را جمع کن!</p>
+        <div class="name-row">
+          <label for="player-name"><b>نام:</b></label>
+          <input id="player-name" type="text" maxlength="22" value="علی حاجیان" autocomplete="name">
+        </div>
+        <div class="actions">
+          <button id="start-btn" class="btn big red">🚀 شروع عملیات فرار</button>
+          <button id="help-btn" class="btn yellow">📖 راهنمای بازی</button>
+        </div>
+      </section>
+      <div class="best">🏆 بهترین رکورد: <span id="best">۰</span> متر</div>
+    </div>
+  </main>
+
+  <section id="help-screen" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="paper panel help">
+      <h3 id="help-title">📖 راهنمای بازی</h3>
+      <ul>
+        <li>پرش: Space، فلش بالا، W یا لمس نیمه‌ی بالای صفحه</li>
+        <li>سُر خوردن: فلش پایین، S یا لمس نیمه‌ی پایین صفحه</li>
+        <li>توقف: کلید P یا Escape</li>
+        <li>از روی میز، کیف‌ها و کف خیس بپر؛ زیر گچ و گونیا سُر بخور.</li>
+        <li>صفحه‌های مرشد را جمع کن و از ساندیس برای سرعت بیشتر کمک بگیر!</li>
+        <li>هر برخورد آقای کشاورز را نزدیک‌تر می‌کند؛ نگذار بگیردت.</li>
+      </ul>
+      <div class="actions"><button class="btn green" data-close>فهمیدم آقا!</button></div>
+    </div>
+  </section>
+
+  <section id="pause-screen" class="screen hidden" role="dialog" aria-modal="true">
+    <div class="paper">
+      <h3>⏸ زنگ استراحت!</h3>
+      <p>آقای کشاورز هنوز منتظرته...</p>
+      <div class="actions">
+        <button id="resume-btn" class="btn green">ادامه فرار</button>
+        <button id="quit-btn" class="btn">منوی اصلی</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="report-screen" class="screen hidden" role="dialog" aria-modal="true">
+    <div class="paper">
+      <h3 style="text-align:center">📋 کارنامه انضباطی و تحصیلی</h3>
+      <div style="text-align:center;font-size:.82rem">آموزش و پرورش — دبیرستان فرار و گریز</div>
+      <table class="report-table">
+        <tr><td>نام دانش‌آموز</td><td id="report-name"></td></tr>
+        <tr><td>کلاس</td><td>هشتم ۱</td></tr>
+        <tr><td>سابقه فرار</td><td id="report-meters"></td></tr>
+        <tr><td>تکالیف جمع‌شده</td><td id="report-pages"></td></tr>
+        <tr><td>نمره نهایی تکلیف</td><td id="report-grade"></td></tr>
+      </table>
+      <p style="text-align:center;color:#b3242b;font-family:Lalezar,sans-serif;font-size:1.25rem">احضار ولی به دفتر فردا ساعت ۸!</p>
+      <p id="record-message" style="text-align:center;color:#2b8a3e;font-weight:800"></p>
+      <div class="actions">
+        <button id="again-btn" class="btn green">🔁 تلاش مجدد</button>
+        <button id="edit-btn" class="btn yellow">✏️ تغییر نام</button>
+        <button id="share-btn" class="btn blue">📤 اشتراک‌گذاری رکورد</button>
+      </div>
+      <p id="share-message"></p>
+    </div>
+  </section>
+
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+    const bestKey = 'keshavarz-best';
+    let best = Number(localStorage.getItem(bestKey)) || 0;
+    $('best').textContent = fa(best);
+
+    const canvas = $('game');
+    const ctx = canvas.getContext('2d');
+    const art = $('scene').getContext('2d');
+    const world = { w: 800, h: 450, ground: 370, scale: 1, dpr: 1 };
+    const playerX = 310;
+    let mode = 'menu', lastTime = performance.now(), elapsed = 0, menuScroll = 0;
+    let holdSlide = false, pointerId = null, playerName = 'علی حاجیان';
+    let game;
+
+    function resize() {
+      const width = innerWidth, height = innerHeight;
+      world.dpr = Math.min(2, devicePixelRatio || 1);
+      world.scale = Math.min(width / 640, height / 430);
+      world.w = width / world.scale;
+      world.h = height / world.scale;
+      world.ground = Math.min(world.h - 64, world.h / 2 + 150);
+      canvas.width = Math.round(width * world.dpr);
+      canvas.height = Math.round(height * world.dpr);
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    const panels = ['menu', 'hud', 'help-screen', 'pause-screen', 'report-screen'];
+    function show(id, visible) { $(id).classList.toggle('hidden', !visible); }
+    function setMode(next) {
+      mode = next;
+      show('menu', next === 'menu');
+      show('hud', ['play', 'paused'].includes(next));
+      show('pause-screen', next === 'paused');
+      show('report-screen', next === 'over');
+    }
+    function newGame() {
+      game = {
+        meters: 0, pages: 0, distance: 72, speed: 310, scroll: 0, y: 0, vy: 0,
+        airborne: false, slide: 0, jumpBuffer: 0, obstacles: [], items: [], particles: [],
+        spawn: 460, powerup: 3, turbo: 0, invulnerable: 0, slow: 0
+      };
+    }
+    function start() {
+      playerName = $('player-name').value.trim() || 'دانش‌آموز فراری';
+      localStorage.setItem('keshavarz-name', playerName);
+      newGame();
+      setMode('play');
+      $('meters').textContent = '۰';
+      $('pages').textContent = '۰';
+    }
+    $('player-name').value = localStorage.getItem('keshavarz-name') || 'علی حاجیان';
+
+    function jump() {
+      if (mode === 'play') game.jumpBuffer = .14;
+    }
+    function slide() {
+      if (mode !== 'play') return;
+      if (game.airborne) game.vy = Math.max(game.vy, 600);
+      else game.slide = .66;
+      game.jumpBuffer = 0;
+    }
+    function spawn() {
+      const x = world.w + 60;
+      const choices = game.meters < 40 ? ['desk', 'bags', 'chalk'] : ['desk', 'bags', 'wet', 'chalk', 'gonia'];
+      const type = choices[Math.random() * choices.length | 0];
+      const dimensions = { desk: [70, 52, 0], bags: [62, 58, 0], wet: [94, 25, 0], chalk: [44, 28, 58], gonia: [48, 38, 56] }[type];
+      game.obstacles.push({ type, x, w: dimensions[0], h: dimensions[1], b: dimensions[2], done: false });
+      if (Math.random() < .8) {
+        for (let i = 0; i < 3; i++) game.items.push({
+          type: 'page', x: x + dimensions[0] / 2 + (i - 1) * 44,
+          y: dimensions[2] ? 24 : (i === 1 ? 130 : 100), got: false
+        });
+      }
+      game.spawn = game.speed * (.95 + Math.random() * .55);
+      if (--game.powerup <= 0) {
+        game.items.push({ type: 'juice', x: x + game.speed * .85, y: 115, got: false });
+        game.powerup = 5 + (Math.random() * 3 | 0);
+      }
+    }
+    function burst(x, y, count, color) {
+      for (let i = 0; i < count; i++) game.particles.push({
+        x, y, vx: (Math.random() - .5) * 180, vy: -Math.random() * 180,
+        life: .55 + Math.random() * .35, color, size: 2 + Math.random() * 4
+      });
+    }
+    function collide(o) {
+      if (game.turbo > 0 || game.invulnerable > 0) return;
+      o.done = true;
+      game.distance -= o.type === 'wet' ? 18 : 25;
+      game.slow = o.type === 'wet' ? 1.5 : .7;
+      game.invulnerable = 1;
+      burst(playerX, world.ground - 30, 18, o.type === 'wet' ? '#74c0fc' : '#ff8787');
+    }
+    function update(dt) {
+      const g = game;
+      g.turbo = Math.max(0, g.turbo - dt);
+      g.invulnerable = Math.max(0, g.invulnerable - dt);
+      g.slow = Math.max(0, g.slow - dt);
+      const base = Math.min(520, 310 + g.meters * .5);
+      g.speed = base * (g.turbo > 0 ? 1.55 : g.slow > 0 ? .72 : 1);
+      const dx = g.speed * dt;
+      g.scroll += dx;
+      g.meters += dx / 32;
+      if (g.turbo > 0) g.distance += 8 * dt;
+      else g.distance += Math.max(.6, 2 - g.meters / 500) * dt;
+      g.distance = Math.min(100, g.distance);
+
+      g.jumpBuffer -= dt;
+      if (g.jumpBuffer > 0 && !g.airborne) {
+        g.vy = -680; g.airborne = true; g.slide = 0; g.jumpBuffer = 0;
+      }
+      if (g.airborne) {
+        g.vy += 1850 * dt; g.y += g.vy * dt;
+        if (g.y >= 0) { g.y = 0; g.vy = 0; g.airborne = false; }
+      } else {
+        g.slide = Math.max(0, g.slide - dt);
+        if (holdSlide) g.slide = Math.max(g.slide, .12);
+      }
+      g.spawn -= dx;
+      if (g.spawn <= 0) spawn();
+
+      const sliding = g.slide > 0 && !g.airborne;
+      const left = playerX - (sliding ? 29 : 14);
+      const right = playerX + (sliding ? 23 : 15);
+      const top = world.ground + g.y - (sliding ? 45 : 94);
+      const bottom = world.ground + g.y;
+      for (const o of g.obstacles) {
+        o.x -= dx;
+        const ob = world.ground - o.b, ot = ob - o.h;
+        const pad = o.type === 'wet' ? 13 : 7;
+        if (!o.done && right > o.x + pad && left < o.x + o.w - pad && bottom > ot + 8 && top < ob - 2) collide(o);
+      }
+      for (const it of g.items) {
+        it.x -= dx;
+        const iy = world.ground - it.y;
+        if (!it.got && Math.abs(it.x - playerX) < 34 && Math.abs(iy - (top + bottom) / 2) < (bottom - top) / 2 + 20) {
+          it.got = true;
+          if (it.type === 'page') g.pages++;
+          else { g.turbo = 4.5; g.slow = 0; burst(it.x, iy, 24, '#ffd43b'); }
+        }
+      }
+      g.obstacles = g.obstacles.filter(o => o.x > -130);
+      g.items = g.items.filter(i => !i.got && i.x > -30);
+      for (const p of g.particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 280 * dt; }
+      g.particles = g.particles.filter(p => p.life > 0);
+      if (g.distance <= 0) finish();
+      $('meters').textContent = fa(Math.floor(g.meters));
+      $('pages').textContent = fa(g.pages);
+      $('fill').style.width = clamp(g.distance, 0, 100) + '%';
+      $('fill').style.background = g.distance < 30 ? '#ff4d4d' : g.distance < 55 ? '#ffd43b' : '#69db7c';
+      $('distance-label').textContent = 'فاصله از معلم: ' + fa((g.distance / 10).toFixed(1).replace('.', '٫')) + ' متر';
+    }
+    function finish() {
+      game.distance = 0;
+      const meters = Math.floor(game.meters);
+      $('report-name').textContent = playerName;
+      $('report-meters').textContent = fa(meters) + ' متر فرار';
+      $('report-pages').textContent = fa(game.pages) + ' صفحه از مرشد';
+      $('report-grade').textContent = fa(Math.min(20, game.pages * .25)).replace('.', '٫') + ' از ۲۰';
+      $('record-message').textContent = meters > best ? '🏆 رکورد جدید فرار! (هنوز هم ننوشتی)' : 'بهترین رکورد: ' + fa(best) + ' متر';
+      if (meters > best) {
+        best = meters;
+        localStorage.setItem(bestKey, String(best));
+        $('best').textContent = fa(best);
+      }
+      $('share-message').textContent = '';
+      setMode('over');
+    }
+    function pause() {
+      if (mode === 'play') setMode('paused');
+      else if (mode === 'paused') setMode('play');
+    }
+
+    function rounded(g, x, y, w, h, r, color, stroke = '#29221b') {
+      g.beginPath(); g.roundRect(x, y, w, h, r);
+      g.fillStyle = color; g.fill(); g.lineWidth = 3; g.strokeStyle = stroke; g.stroke();
+    }
+    function line(g, x1, y1, x2, y2, color, width = 4) {
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = color;
+      g.lineWidth = width; g.lineCap = 'round'; g.stroke();
+    }
+    function text(g, value, x, y, size, color, font = 'Lalezar') {
+      g.font = `${size}px ${font}, Vazirmatn, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+      g.lineWidth = 3; g.strokeStyle = '#17231b'; g.strokeText(value, x, y);
+      g.fillStyle = color; g.fillText(value, x, y);
+    }
+    function drawHall(scroll, time) {
+      const g = ctx, w = world.w, h = world.h, ground = world.ground, top = ground - 285;
+      g.fillStyle = '#f7e9c4'; g.fillRect(0, 0, w, ground);
+      g.fillStyle = '#c9b48b'; g.fillRect(0, 0, w, Math.max(0, top));
+      g.fillStyle = '#5f9e82'; g.fillRect(0, ground - 95, w, 95);
+      for (let i = Math.floor(scroll * .5 / 310) - 1; i * 310 - scroll * .5 < w + 310; i++) {
+        const x = i * 310 - scroll * .5;
+        if ((i % 3 + 3) % 3 === 0) {
+          rounded(g, x + 40, ground - 190, 90, 190, 5, '#a5673f', '#5a3318');
+          rounded(g, x + 58, ground - 170, 54, 42, 4, '#bfe3f5', '#5a3318');
+          text(g, 'کلاس هشتم ۱', x + 85, ground - 218, 13, '#fff');
+        } else if ((i % 3 + 3) % 3 === 1) {
+          rounded(g, x + 24, ground - 230, 140, 100, 5, '#9bd4f5', '#fff');
+          g.fillStyle = '#69a85c'; g.beginPath(); g.arc(x + 90, ground - 151, 28, 0, Math.PI * 2); g.fill();
+          line(g, x + 94, ground - 230, x + 94, ground - 130, '#fff', 5);
+        } else {
+          rounded(g, x + 16, ground - 220, 170, 100, 5, '#c98b4f', '#7a4a1f');
+          rounded(g, x + 27, ground - 208, 148, 34, 2, '#fff9db', '#7a4a1f');
+          text(g, ['در راهرو ندوید!', 'امتحان ریاضی: شنبه', 'مرشد فراموش نشود'][Math.abs(i) % 3], x + 100, ground - 191, 13, '#c92a2a', 'Vazirmatn');
+        }
+        g.fillStyle = '#a98f63'; g.fillRect(x + 40, top, 65, 8);
+      }
+      g.fillStyle = '#b9aa94'; g.fillRect(0, ground, w, h - ground);
+      for (let x = -scroll % 140; x < w; x += 140) {
+        g.fillStyle = '#d8ccb6'; g.fillRect(x, ground + 5, 70, 24);
+        g.fillRect(x + 70, ground + 29, 70, 24);
+      }
+      g.fillStyle = '#6b5a45'; g.fillRect(0, ground, w, 5);
+      if (time < 0) return;
+    }
+    function drawRunner(x, ground, t, slide, jumpY, scale = 1) {
+      const g = ctx;
+      g.save(); g.translate(x, ground + jumpY); g.scale(scale, scale);
+      if (slide) {
+        rounded(g, -28, -47, 50, 33, 10, '#4c6ef5');
+        rounded(g, -12, -68, 39, 39, 16, '#f6c29b');
+        g.fillStyle = '#2a2224'; g.beginPath(); g.arc(8, -69, 22, Math.PI, 0); g.fill();
+        line(g, -15, -17, 18, -8, '#27344d', 10);
+      } else {
+        const step = Math.sin(t * 15);
+        line(g, -4, -39, -12 + step * 10, -6, '#27344d', 12);
+        line(g, 3, -39, 14 - step * 10, -5, '#33415c', 12);
+        rounded(g, -18, -83, 38, 46, 10, '#4c6ef5');
+        rounded(g, -15, -120, 38, 39, 16, '#f6c29b');
+        g.fillStyle = '#2a2224'; g.beginPath(); g.arc(3, -124, 22, Math.PI, 0); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(-3, -103, 3, 0, 7); g.fill();
+        line(g, 7, -65, 24 + step * 6, -83, '#4c6ef5', 9);
+        rounded(g, -30, -66, 15, 29, 5, '#e03131');
+      }
+      g.restore();
+    }
+    function drawTeacher(x, ground, t, close) {
+      const g = ctx, bob = Math.abs(Math.cos(t * 11)) * 3;
+      g.save(); g.translate(x, ground - bob);
+      line(g, -11, -40, -18 + Math.sin(t * 11) * 7, 0, '#252832', 14);
+      line(g, 8, -40, 16 - Math.sin(t * 11) * 7, 0, '#2c2f3a', 14);
+      rounded(g, -20, -102, 42, 63, 10, '#f4f4f6');
+      rounded(g, -15, -142, 44, 45, 17, '#e2a07a');
+      g.fillStyle = '#211c1e'; g.beginPath(); g.arc(8, -146, 26, Math.PI, 0); g.fill();
+      g.fillStyle = '#2b0f10'; g.beginPath(); g.arc(4, -120, 3, 0, 7); g.arc(20, -120, 3, 0, 7); g.fill();
+      line(g, 9, -72, close ? 62 : 28, close ? -90 : -93, '#f4f4f6', 10);
+      line(g, close ? 54 : 23, close ? -90 : -93, close ? 91 : 46, close ? -78 : -116, '#e9b44c', 5);
+      g.restore();
+    }
+    function drawObstacle(o, t) {
+      const g = ctx, y = world.ground - o.b;
+      g.save(); g.translate(o.x, y);
+      if (o.type === 'desk') {
+        line(g, 28, -43, 28, 0, '#495057', 5); line(g, 67, -43, 67, 0, '#495057', 5);
+        rounded(g, 19, -52, 57, 12, 3, '#c98b4f', '#5a3318');
+        text(g, '۲۰=؟', 48, -34, 11, '#1b1b1b', 'Vazirmatn');
+      } else if (o.type === 'bags') {
+        rounded(g, 0, -27, 34, 27, 9, '#e8590c');
+        rounded(g, 29, -31, 33, 31, 9, '#1971c2');
+        rounded(g, 12, -49, 39, 24, 8, '#2f9e44');
+        text(g, '۰٫۵', 33, -37, 12, '#e03131', 'Vazirmatn');
+      } else if (o.type === 'wet') {
+        g.fillStyle = '#74c0fcbd'; g.beginPath(); g.ellipse(46, 3, 48, 8, 0, 0, 7); g.fill();
+        g.beginPath(); g.moveTo(8, 0); g.lineTo(26, -35); g.lineTo(43, 0); g.closePath(); g.fillStyle = '#ffd43b'; g.fill(); g.strokeStyle = '#333'; g.stroke();
+        text(g, 'لیز!', 27, -12, 12, '#111', 'Vazirmatn');
+      } else {
+        g.translate(o.w / 2, -o.h / 2 + Math.sin(t * 7 + o.x / 60) * 2);
+        if (o.type === 'chalk') rounded(g, -22, -8, 44, 16, 6, '#fff', '#495057');
+        else {
+          g.rotate(Math.sin(t * 5) * .15); g.beginPath(); g.moveTo(-24, 18); g.lineTo(24, 18); g.lineTo(-24, -20); g.closePath();
+          g.fillStyle = '#69db7c'; g.fill(); g.strokeStyle = '#1e5c2a'; g.lineWidth = 3; g.stroke();
+        }
+      }
+      g.restore();
+    }
+    function drawItem(it, t) {
+      const g = ctx, y = world.ground - it.y + Math.sin(t * 5 + it.x / 40) * 4;
+      g.save(); g.translate(it.x, y);
+      if (it.type === 'page') {
+        g.rotate(Math.sin(t * 3 + it.x / 50) * .18);
+        rounded(g, -11, -15, 22, 30, 2, '#fff', '#1c4f8a');
+        text(g, 'مرشد', 0, -5, 8, '#c92a2a', 'Vazirmatn');
+        line(g, -6, 3, 6, 3, '#74a7d8', 1);
+      } else {
+        g.fillStyle = '#ffe066'; g.beginPath(); g.arc(0, 0, 24, 0, 7); g.fill(); g.strokeStyle = '#f08c00'; g.lineWidth = 3; g.stroke();
+        text(g, '🧃', 0, 0, 23, '#fff');
+      }
+      g.restore();
+    }
+    function drawFrame(time) {
+      const g = ctx, d = game, w = world.w, h = world.h;
+      g.setTransform(world.dpr * world.scale, 0, 0, world.dpr * world.scale, 0, 0);
+      if (mode === 'menu') {
+        drawHall(menuScroll, time);
+        drawTeacher(w * .22, world.ground, time, true);
+        drawRunner(w * .76, world.ground, time, false, 0, .9);
+        for (let i = 0; i < 3; i++) drawItem({ type: 'page', x: w * .4 + i * 28, y: 76 }, time);
+        return;
+      }
+      drawHall(d.scroll, time);
+      const teacherX = playerX - 66 - clamp(d.distance, 0, 100) / 100 * (playerX - 110);
+      drawTeacher(teacherX, world.ground, time, d.distance < 30);
+      for (const o of d.obstacles) drawObstacle(o, time);
+      for (const it of d.items) drawItem(it, time);
+      const sliding = d.slide > 0 && !d.airborne;
+      if (!(d.invulnerable > 0 && Math.floor(time * 14) % 2)) drawRunner(playerX, world.ground, time, sliding, d.y);
+      for (const p of d.particles) {
+        g.globalAlpha = clamp(p.life * 2, 0, 1); g.fillStyle = p.color;
+        g.beginPath(); g.arc(p.x, p.y, p.size, 0, 7); g.fill(); g.globalAlpha = 1;
+      }
+      if (d.distance < 30) {
+        g.fillStyle = `rgba(220,0,0,${.08 + Math.sin(time * 8) * .035})`;
+        g.fillRect(0, 0, w, h);
+        text(g, '⚠ خطر! معلم نزدیکه!', w / 2, world.ground + 38, 22, '#fff');
+      }
+      if (d.turbo > 0) text(g, '🧃 توربووو!', w / 2, 72, 25, '#ffd43b');
+    }
+    function drawArt(time) {
+      art.setTransform(2, 0, 0, 2, 0, 0); art.clearRect(0, 0, 510, 145);
+      line(art, 8, 138, 502, 138, '#ffffffaa', 3);
+      art.save(); art.translate(74, 138);
+      line(art, -7, -40, -12 + Math.sin(time * 11) * 5, 0, '#252832', 10);
+      line(art, 8, -40, 14 - Math.sin(time * 11) * 5, 0, '#2c2f3a', 10);
+      rounded(art, -17, -99, 37, 61, 9, '#f4f4f6');
+      rounded(art, -13, -139, 39, 43, 16, '#e2a07a');
+      art.fillStyle = '#211c1e'; art.beginPath(); art.arc(8, -142, 24, Math.PI, 0); art.fill();
+      line(art, 7, -70, 34, -94, '#f4f4f6', 8);
+      line(art, 31, -94, 52, -115, '#e9b44c', 4);
+      art.restore();
+      art.save(); art.translate(430, 138); art.scale(.78, .78);
+      const step = Math.sin(time * 15);
+      line(art, -4, -39, -12 + step * 10, -6, '#27344d', 12);
+      line(art, 3, -39, 14 - step * 10, -5, '#33415c', 12);
+      rounded(art, -18, -83, 38, 46, 10, '#4c6ef5');
+      rounded(art, -15, -120, 38, 39, 16, '#f6c29b');
+      art.fillStyle = '#2a2224'; art.beginPath(); art.arc(3, -124, 22, Math.PI, 0); art.fill();
+      art.fillStyle = '#fff'; art.beginPath(); art.arc(-3, -103, 3, 0, 7); art.fill();
+      line(art, 7, -65, 24 + step * 6, -83, '#4c6ef5', 9);
+      rounded(art, -30, -66, 15, 29, 5, '#e03131');
+      art.restore();
+      for (let i = 0; i < 3; i++) drawItemOnArt(224 + i * 32, 100 + Math.sin(time * 3 + i) * 8);
+    }
+    function drawItemOnArt(x, y) {
+      art.save(); art.translate(x, y); rounded(art, -9, -12, 18, 24, 2, '#fff', '#1c4f8a');
+      text(art, '؟', 0, 0, 14, '#c92a2a'); art.restore();
+    }
+    function frame(now) {
+      const dt = Math.min(.033, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+      if (mode !== 'paused') elapsed += dt;
+      if (mode === 'play') update(dt);
+      if (mode === 'menu') menuScroll += dt * 110;
+      drawFrame(elapsed);
+      drawArt(elapsed);
+      requestAnimationFrame(frame);
+    }
+    function gamePoint(e) { return e.clientY < innerHeight / 2; }
+    $('start-btn').onclick = start;
+    $('again-btn').onclick = start;
+    $('help-btn').onclick = () => show('help-screen', true);
+    document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => show('help-screen', false));
+    $('pause-btn').onclick = pause;
+    $('resume-btn').onclick = pause;
+    $('quit-btn').onclick = () => setMode('menu');
+    $('edit-btn').onclick = () => setMode('menu');
+    $('jump-btn').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
+    $('slide-btn').addEventListener('pointerdown', e => {
+      e.preventDefault(); pointerId = e.pointerId; holdSlide = true; slide();
+    });
+    addEventListener('pointerup', e => { if (e.pointerId === pointerId) { holdSlide = false; pointerId = null; } });
+    addEventListener('pointercancel', e => { if (e.pointerId === pointerId) { holdSlide = false; pointerId = null; } });
+    canvas.addEventListener('pointerdown', e => { e.preventDefault(); if (gamePoint(e)) jump(); else { holdSlide = true; slide(); } });
+    addEventListener('pointerup', () => { holdSlide = false; });
+    addEventListener('keydown', e => {
+      if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && mode === 'play') e.preventDefault();
+      if ((e.code === 'KeyP' || e.code === 'Escape') && ['play', 'paused'].includes(mode)) pause();
+      if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) jump();
+      if (['ArrowDown', 'KeyS'].includes(e.code)) { holdSlide = true; slide(); }
+      if (e.code === 'Escape' && mode === 'menu') show('help-screen', false);
+    });
+    addEventListener('keyup', e => { if (['ArrowDown', 'KeyS'].includes(e.code)) holdSlide = false; });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
+    $('share-btn').onclick = async () => {
+      const message = `🏃 ${playerName} از کلاس هشتم ۱ توانست ${fa(Math.floor(game.meters))} متر از آقای کشاورز فرار کند و ${fa(game.pages)} صفحه مرشد جمع کرد! 📄`;
+      try {
+        if (navigator.share) await navigator.share({ text: message });
+        else if (navigator.clipboard) {
+          await navigator.clipboard.writeText(message);
+          $('share-message').textContent = '✅ کپی شد! بفرست تو گروه کلاس.';
+        } else {
+          $('share-message').textContent = message;
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') $('share-message').textContent = 'اشتراک‌گذاری در این مرورگر در دسترس نیست.';
+      }
+    };
+    newGame();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
